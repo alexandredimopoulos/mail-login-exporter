@@ -2,7 +2,7 @@
 
 mapfile -t domaines < <(doveadm user '*@*' | cut -d'@' -f2 | sort -u)
 
-last5minutes=$(awk -v d="$(LC_ALL=C date -d '5 minutes ago' '+%b %e %H:%M:%S')" '$0 >= d' /var/log/mail.log)
+last5minutes=$(journalctl -u postfix@-.service -u dovecot --since "5 minutes ago" --no-pager)
 
 #LOOKING UP IMAP/POP3 CONNECTIONS FOR EACH DOMAIN
 
