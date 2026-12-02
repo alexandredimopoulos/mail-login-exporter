@@ -3,13 +3,25 @@
 ### If a specific domain list is needed, pass the domains as arguments:
 ### ./imap_pop_smtp_connections_exporter.sh domain1.fr domain2.com
 
+# Docker detection (empty if Dovecot/Postfix are not running in containers)
+DOVECOT=$(docker ps --filter "name=dovecot" --format '{{.Names}}' 2>/dev/null | head -n1)
+POSTFIX=$(docker ps --filter "name=postfix" --format '{{.Names}}' 2>/dev/null | grep -v tlspol | head -n1)
+
 if [ $# -eq 0 ]; then
-	mapfile -t domaines < <(doveadm user '*@*' | cut -d'@' -f2 | sort -u)
+	if [ -n "$DOVECOT" ]; then
+		mapfile -t domaines < <(docker exec "$DOVECOT" doveadm user '*@*' | cut -d'@' -f2 | sort -u)
+	else
+		mapfile -t domaines < <(doveadm user '*@*' | cut -d'@' -f2 | sort -u)
+	fi
 else
 	domaines=("$@")
 fi
 
-last5minutes=$(journalctl -u postfix@-.service -u dovecot --since "5 minutes ago" --no-pager)
+if [ -n "$DOVECOT" ]; then
+	last5minutes=$( (docker logs --since 5m "$DOVECOT"; docker logs --since 5m "$POSTFIX") 2>&1 )
+else
+	last5minutes=$(journalctl -u postfix@-.service -u dovecot --since "5 minutes ago" --no-pager)
+fi
 
 #LOOKING UP IMAP/POP3 CONNECTIONS FOR EACH DOMAIN
 
