@@ -18,7 +18,7 @@ else
 fi
 
 if [ -n "$DOVECOT" ]; then
-	last5minutes=$( (docker logs --since 5m "$DOVECOT"; docker logs --since 5m "$POSTFIX") 2>&1 )
+	last5minutes=$( (docker logs --tail 20000 --since 5m "$DOVECOT"; docker logs --tail 20000 --since 5m "$POSTFIX") 2>&1 )
 else
 	last5minutes=$(journalctl -u postfix@-.service -u dovecot --since "5 minutes ago" --no-pager)
 fi
